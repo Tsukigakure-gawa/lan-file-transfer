@@ -4,7 +4,7 @@
 
 **[下载 Windows 便携版 v1.0.0](https://github.com/Tsukigakure-gawa/lan-file-transfer/releases/download/v1.0.0/lan-file-transfer-v1.0.0-windows.zip)** · [版本说明和附件](https://github.com/Tsukigakure-gawa/lan-file-transfer/releases/tag/v1.0.0) · [简明使用说明](使用说明.txt)
 
-这是私有仓库。下载时请先登录有仓库访问权限的 GitHub 账号。解压 ZIP，双击 `局域网快传.exe`。程序可单独运行，压缩包内还附有中文说明。
+点击上方的「下载 Windows 便携版 v1.0.0」即可直接下载，无需登录 GitHub。解压 ZIP，双击 `局域网快传.exe`。程序可单独运行，压缩包内还附有中文说明。
 
 ## 连接手机
 
