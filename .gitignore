@@ -1,0 +1,24 @@
+# 默认忽略本机成品、接收的文件、日志、临时文件和发布包。
+# 只有下列项目文档与构建输入可被 Git 自动纳入。
+/*
+!/.gitignore
+!/README.md
+!/使用说明.txt
+!/源码/
+/源码/*
+!/源码/README.md
+!/源码/app.manifest
+!/源码/build.ps1
+!/源码/Desktop.cs
+!/源码/Harness.cs
+!/源码/Http.cs
+!/源码/LanServer.cs
+!/源码/MakeIcon.cs
+!/源码/pair.html
+!/源码/phone.html
+!/源码/Program.cs
+!/源码/Qr.cs
+!/源码/Rows.cs
+!/源码/Style.cs
+!/源码/test_transfer.py
+!/源码/TransferState.cs

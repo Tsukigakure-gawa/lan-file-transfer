@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f7f6">
+<meta name="referrer" content="no-referrer">
+<title>局域网快传</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#123435;--green:#007d6e;--mint:#e2f5ef;--muted:#546e6b;--line:#dfeae7;--red:#a23e2e}
+body{margin:0;background:#f3f7f6;color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+h1,h2,p,ul{margin:0}
+button,input{font:inherit}
+button,a,.pick{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+button,a{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0;border:0;background:transparent;color:var(--green);text-decoration:none;font-size:14px;font-weight:600;min-height:42px}
+button:disabled{cursor:default;color:var(--muted)}
+button:focus-visible,a:focus-visible,.pick:focus-within{outline:3px solid #40bad0;outline-offset:3px}
+button:active,a:active,.pick:active{opacity:.72}
+[hidden]{display:none!important}
+svg{flex-shrink:0;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:21px;height:21px}
+.defs{position:absolute;width:0;height:0}
+.shell{max-width:620px;margin:auto;padding:0 16px 28px;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header,.heading,.entry,.foot,.notice,.brand,.status,.state,.pick{display:flex;align-items:center}
+header,.heading,.notice{justify-content:space-between}
+header{padding:22px 2px}
+.brand{gap:10px}
+.mark{display:grid;place-items:center;width:37px;height:37px;border-radius:12px;background:var(--green);color:white}
+.mark svg{width:25px;height:25px;stroke-width:2.2}
+h1{font-size:20px;letter-spacing:.02em}
+.status{gap:7px;color:var(--muted);font-size:13px}
+.status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px #e5edeb}
+.status.online{color:var(--green)}
+.status.online:before{box-shadow:0 0 0 4px #d9eee8}
+.status.offline,.bad{color:var(--red)}
+.notice{background:#fff1e8;color:#8a351e;border:1px solid #f2d8c6;padding:10px 15px;gap:14px;font-size:14px;border-radius:14px;margin-bottom:14px}
+.notice button,.notice a{flex:none;color:inherit}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+section{min-width:0;border-radius:21px;border:1px solid var(--line);background:white;padding:20px;box-shadow:0 4px 14px #18463605}
+h2{font-size:19px;line-height:1.4;display:flex;align-items:center;gap:9px}
+.send{position:relative;overflow:hidden;padding-top:23px}
+.art{position:absolute;top:10px;right:15px;width:103px;height:54px;color:var(--green);pointer-events:none}
+.where,.help,.empty p,.note,.foot,.state{font-size:13px;color:var(--muted)}
+.where{display:flex;align-items:flex-start;gap:5px;margin:19px 0 16px;overflow-wrap:anywhere}
+.where svg{width:16px;height:16px;margin-top:2px}
+.pick{justify-content:center;position:relative;gap:8px;font-size:16px;font-weight:600;min-height:52px;color:white;background:var(--green);border-radius:13px;overflow:hidden}
+.pick input{position:absolute;inset:0;width:100%;height:100%;cursor:inherit;opacity:0}
+.pick.disabled{background:#718985;cursor:default}
+.heading{min-height:42px;margin-top:-7px}
+#count{font-size:13px;font-weight:600;line-height:23px;padding:0 8px;border-radius:8px;background:var(--mint);color:var(--green)}
+#refresh{width:42px;margin-right:-9px}
+#refresh svg{width:19px}
+#refresh:disabled svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#refresh:disabled svg{animation:none}}
+.help{margin:3px 0 12px}
+.empty{text-align:center;padding:19px 0 15px}
+.empty svg{width:76px;height:58px;margin:0 auto 11px;color:var(--green)}
+.empty strong{display:block;margin-bottom:4px;font-size:15px;font-weight:600}
+ul{list-style:none;padding:0}
+.entry{gap:11px;padding:14px 0;border-top:1px solid var(--line)}
+.entry:last-child{padding-bottom:0}
+.doc{width:38px;height:44px;background:#eef6f4;border-radius:10px;color:#39776f;display:grid;place-items:center;flex:none}
+.info{min-width:0;flex:1}
+.filename{font-size:15px;font-weight:550;display:block;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap;unicode-bidi:isolate}
+.state{margin-top:4px;gap:6px;line-height:1.5;display:block;overflow-wrap:anywhere}
+.state.ok{color:var(--green)}
+.state.bad{color:var(--red)}
+.entry button,.entry a{flex:none;min-width:46px}
+.entry a{background:var(--mint);padding:0 12px;border-radius:11px}
+.entry a svg{width:17px}
+.entry a[aria-disabled]{color:var(--muted);background:#eff3f2;cursor:default}
+.queue-head{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px;font-weight:600}
+.queue-head button{font-size:13px}
+.meter{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--green)}
+.rate{font-weight:600}
+.rate:empty{display:none}
+progress{display:block;flex:1;min-width:0;height:6px;border:0;background:#e7efed;border-radius:6px;overflow:hidden;color:var(--green);accent-color:var(--green)}
+progress::-webkit-progress-bar{background:#e7efed}
+progress::-webkit-progress-value{background:var(--green)}
+.foot{justify-content:center;text-align:center;gap:7px;padding:22px 0}
+.foot svg{width:16px;height:16px}
+@media(max-width:365px){
+ .shell{padding-inline:12px}section{padding:16px}.entry{gap:8px}.doc{display:none}.art{width:88px}.foot{font-size:12px}
+}
+@media(min-width:860px){
+ .shell{max-width:1020px;padding-inline:35px}header{padding:46px 2px 34px}h1{font-size:23px}main{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:22px}section,.send{padding:26px}.empty{padding:15px 0 9px}.art{top:13px;right:22px}.foot{padding-top:30px}
+}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <symbol id="doc" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zM13 3v7h7M8 14h8m-8 3h5"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+ </defs>
+</svg>
+<div class="shell">
+ <header>
+  <div class="brand">
+   <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4.5-4.5M20 16H4l4.5 4.5"/></svg></span>
+   <h1>局域网快传</h1>
+  </div>
+  <span id="status" class="status" role="status">正在连接</span>
+ </header>
+ <noscript>请在浏览器中启用 JavaScript 后再打开本页。</noscript>
+ <div class="notice" id="notice" hidden role="alert">
+  <span id="problem"></span>
+  <button id="retry" type="button">重试</button>
+  <a id="pairAgain" hidden href="/">重新配对</a>
+ </div>
+ <main>
+  <section class="send" aria-labelledby="sendTitle">
+   <h2 id="sendTitle">发到电脑</h2>
+   <svg class="art" viewBox="0 0 103 54" aria-hidden="true">
+    <ellipse cx="22" cy="27" rx="18" ry="18" fill="#e2f5ef" stroke="none"/>
+    <ellipse cx="80" cy="26" rx="22" ry="22" fill="#e2f5ef" stroke="none"/>
+    <g transform="rotate(-8 20 27)">
+     <rect x="9" y="11" width="20" height="33" rx="4" fill="white"/>
+     <path d="M17 40h4m-5-25h6"/>
+    </g>
+    <path d="M37 26h17m-5-5 5 5-5 5" stroke-width="2.2"/>
+    <rect x="63" y="12" width="34" height="24" rx="3" fill="white"/>
+    <path d="M63 31h34M80 36v6m-7 0h14"/>
+   </svg>
+   <div class="where">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>
+    <span>电脑保存位置　<bdi id="folder">连接后显示</bdi></span>
+   </div>
+   <label class="pick disabled" id="pick">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" stroke-width="2.3"/></svg>
+    选择文件并发送
+    <input id="files" type="file" multiple disabled>
+   </label>
+   <div id="queue" hidden>
+    <div class="queue-head"><span id="summary"></span><button type="button" id="clear">清除记录</button></div>
+    <ul id="sending" aria-label="发送队列"></ul>
+   </div>
+  </section>
+  <section aria-labelledby="receiveTitle">
+   <div class="heading">
+    <h2 id="receiveTitle">从电脑下载 <span hidden id="count"></span></h2>
+    <button id="refresh" type="button" aria-label="刷新文件列表" title="刷新文件列表">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-3l3 4M3 14l3 4a8.5 8.5 0 0 0 14-3"/></svg>
+    </button>
+   </div>
+   <div class="empty" id="empty">
+    <svg viewBox="0 0 76 58" aria-hidden="true">
+     <ellipse cx="38" cy="49" rx="32" ry="5" fill="#e9f2ef" stroke="none"/>
+     <path d="M12 43V17q0-4 4-4h14l6 6h22q4 0 4 4v20q0 4-4 4H16q-4 0-4-4Z" fill="#bce8db"/>
+     <path d="M13 45l5-15q1-3 4-3h42q4 0 3 4l-5 13q-1 3-4 3H16q-3 0-3-2Z" fill="#e3f7f1"/>
+     <path d="m51 12 5-6m2 8 7-3M44 10V5"/>
+    </svg>
+    <strong id="emptyTitle">正在获取文件</strong>
+    <p id="emptyHint">请稍候…</p>
+   </div>
+   <p id="downloadHint" class="help" role="status" hidden></p>
+   <ul id="downloads" aria-label="电脑分享的文件"></ul>
+  </section>
+ </main>
+ <p class="foot">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a16 16 0 0 1 20 0M5.5 12a10.5 10.5 0 0 1 13 0m-9.5 4a5 5 0 0 1 6 0"/><circle cx="12" cy="20" r=".8" fill="currentColor"/></svg>
+  请保持电脑端开启，两台设备连接同一局域网
+ </p>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+function make(tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function icon(id) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const use = document.createElementNS(ns, 'use');
+  use.setAttribute('href', '#' + id);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.appendChild(use);
+  return svg;
+}
+function size(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  const unit = Math.min(4, Math.floor(Math.log(bytes) / Math.log(1024)));
+  return parseFloat((bytes / Math.pow(1024, unit)).toFixed(1)) + ' ' + ['B','KB','MB','GB','TB'][unit];
+}
+function row(parent, name) {
+  const el = make('li', 'entry');
+  const doc = make('span', 'doc');
+  doc.appendChild(icon('doc'));
+  const info = make('div', 'info');
+  const title = make('bdi', 'filename', name);
+  const state = make('div', 'state');
+  info.append(title, state);
+  el.append(doc, info);
+  parent.appendChild(el);
+  return {el, info, state};
+}
+
+let connection = '', pollRequest = null, pollTimer, lastList = '';
+let queue = [], active = null;
+function setConnection(next) {
+  if (next === connection) return;
+  connection = next;
+  const online = next === 'online', expired = next === 'expired';
+  $('status').className = online ? 'status online' : 'status offline';
+  $('status').textContent = online ? '已连接' : expired ? '链接已失效' : '连接中断';
+  $('notice').hidden = online;
+  $('problem').textContent = online ? '' : expired ? '请重新扫码或输入新的配对码。' : '无法连接电脑。请检查网络和电脑端，页面会自动重连。';
+  $('retry').hidden = expired;
+  $('pairAgain').hidden = !expired;
+  if (expired) {
+    $('downloads').textContent = '';
+    $('empty').hidden = false;
+    $('count').hidden = $('downloadHint').hidden = true;
+    $('folder').textContent = '连接后显示';
+  }
+  $('files').disabled = !online;
+  $('pick').classList.toggle('disabled', !online);
+  for (const link of $('downloads').querySelectorAll('a')) {
+    if (online) {
+      link.setAttribute('href', link.dataset.path);
+      link.removeAttribute('aria-disabled');
+    } else {
+      link.removeAttribute('href');
+      link.setAttribute('aria-disabled', 'true');
+    }
+  }
+  if (!online) {
+    $('emptyTitle').textContent = expired ? '分享已结束' : '等待重新连接';
+    $('emptyHint').textContent = expired ? '重新连接后可查看电脑分享的文件' : '连接恢复后会自动更新列表';
+    lastList = '';
+    for (const job of queue) {
+      if (job.phase === 'waiting') updateJob(job, 'failed', '连接中断，未发送');
+      if (job.phase === 'failed') job.action.disabled = true;
+    }
+    summary();
+  } else {
+    for (const job of queue) if (job.phase === 'failed') job.action.disabled = false;
+  }
+}
+function showList(data) {
+  if (!data || !Array.isArray(data.files)) throw Error('无效的列表');
+  const key = JSON.stringify(data);
+  if (key === lastList) return;
+  $('folder').textContent = data.folder || '电脑接收文件夹';
+  $('downloads').textContent = '';
+  const n = data.files.length;
+  $('count').hidden = !n;
+  $('count').textContent = n;
+  $('empty').hidden = !!n;
+  $('emptyTitle').textContent = '暂无可下载的文件';
+  $('emptyHint').textContent = '在电脑上选择或拖入文件后，这里会自动更新';
+  $('downloadHint').hidden = !n;
+  const note = '下载进度和速度的显示取决于浏览器，电脑端可查看发送速度。';
+  $('downloadHint').textContent = '请在浏览器中查看保存位置。' + note;
+  for (const file of data.files) {
+    const item = row($('downloads'), file.name);
+    item.state.textContent = size(file.size);
+    const link = make('a');
+    link.dataset.path = 'download/' + encodeURIComponent(file.id);
+    link.href = link.dataset.path;
+    link.download = file.name;
+    link.setAttribute('aria-label', '下载 ' + file.name);
+    link.append(icon('down'), '下载');
+    link.onclick = () => {
+      if (connection === 'online') $('downloadHint').textContent = '已请求下载，请查看浏览器下载列表。' + note;
+    };
+    item.el.appendChild(link);
+  }
+  lastList = key;
+}
+function poll(manual) {
+  if (pollRequest) return;
+  clearTimeout(pollTimer);
+  if (manual) $('refresh').disabled = true;
+  const xhr = pollRequest = new XMLHttpRequest();
+  xhr.open('GET', 'list');
+  xhr.timeout = 8000;
+  xhr.onloadend = () => {
+    pollRequest = null;
+    $('refresh').disabled = false;
+    if (xhr.status === 403 || xhr.status === 404) {
+      setConnection('expired');
+      return;
+    }
+    try {
+      if (xhr.status !== 200) throw Error('无法连接');
+      showList(JSON.parse(xhr.responseText));
+      setConnection('online');
+    } catch (_) { setConnection('offline'); }
+    pollTimer = setTimeout(() => poll(false), 3000);
+  };
+  xhr.send();
+}
+
+function canClear(job) {
+  return job.phase !== 'sending' && job.phase !== 'waiting';
+}
+function summary() {
+  const sent = queue.filter(job => job.phase === 'done').length;
+  $('queue').hidden = queue.length === 0;
+  $('summary').textContent = '已发送 ' + sent + ' / ' + queue.length;
+  $('clear').hidden = !queue.some(canClear);
+}
+function updateJob(job, phase, text) {
+  job.phase = phase;
+  job.state.className = 'state' + (phase === 'done' ? ' ok' : phase === 'failed' ? ' bad' : '');
+  job.state.textContent = size(job.size) + ' · ' + text;
+  job.meter.hidden = phase !== 'sending';
+  job.rate.textContent = phase === 'sending' ? '计算中…' : '';
+  job.action.hidden = phase === 'done' || phase === 'cancelled';
+  job.action.disabled = phase === 'failed' && connection !== 'online';
+  job.action.textContent = phase === 'failed' ? '重试' : '取消';
+  job.action.setAttribute('aria-label', job.action.textContent + ' ' + job.name);
+  if (phase === 'done' || phase === 'cancelled') job.file = null;
+}
+function addFile(file) {
+  const job = row($('sending'), file.name);
+  job.file = file;
+  job.name = file.name;
+  job.size = file.size;
+  job.meter = make('div', 'meter');
+  job.progress = make('progress');
+  job.progress.max = 100;
+  job.progress.setAttribute('aria-label', file.name + ' 发送进度');
+  job.percent = make('span');
+  job.rate = make('span', 'rate');
+  job.meter.append(job.progress, job.percent, job.rate);
+  job.info.appendChild(job.meter);
+  job.action = make('button');
+  job.el.appendChild(job.action);
+  job.action.onclick = () => {
+    if (job.phase === 'failed') {
+      updateJob(job, 'waiting', '等待发送');
+      sendNext();
+    } else if (job.phase === 'sending') {
+      job.xhr.abort();
+    } else if (job.phase === 'waiting') {
+      updateJob(job, 'cancelled', '已取消');
+      summary();
+    }
+  };
+  updateJob(job, 'waiting', '等待发送');
+  queue.push(job);
+}
+function formatRate(bytesPerSecond) {
+  if (bytesPerSecond >= 1048576) return (bytesPerSecond / 1048576).toFixed(2) + ' MB/s';
+  const kb = bytesPerSecond / 1024;
+  if (kb > 0 && kb < 0.1) return '<0.1 KB/s';
+  return kb.toFixed(kb > 0 && kb < 10 ? 1 : 0) + ' KB/s';
+}
+// 每个请求独立计时。只采集浏览器报告的已发送字节，传输停顿时也让旧样本自然过期。
+function monitorUpload(job, xhr) {
+  let loaded = 0;
+  const samples = [{time: performance.now(), bytes: 0}];
+  function sample() {
+    const now = performance.now();
+    samples.push({time: now, bytes: loaded});
+    while (samples.length > 1 && samples[1].time <= now - 1600) samples.shift();
+    const first = samples[0], elapsed = now - first.time;
+    if (loaded && elapsed >= 250) {
+      job.rate.textContent = formatRate((loaded - first.bytes) * 1000 / elapsed);
+    }
+  }
+  const timer = setInterval(sample, 250);
+  function stop() {
+    clearInterval(timer);
+    xhr.upload.onprogress = xhr.upload.onload = null;
+    job.rate.textContent = '';
+  }
+  function saving() {
+    stop();
+    job.progress.value = 100;
+    job.percent.textContent = '100%';
+    job.state.textContent = size(job.size) + ' · 等待电脑保存';
+  }
+  xhr.upload.onload = saving;
+  xhr.upload.onprogress = event => {
+    const total = event.lengthComputable ? event.total : job.size;
+    loaded = event.loaded;
+    if (loaded >= total) return saving();
+    job.progress.value = Math.floor(loaded * 100 / total);
+    job.percent.textContent = job.progress.value + '%';
+    sample();
+  };
+  return stop;
+}
+function sendNext() {
+  if (active || connection !== 'online') return;
+  const job = queue.find(item => item.phase === 'waiting');
+  if (!job) return;
+  active = job;
+  job.progress.value = 0;
+  job.percent.textContent = '0%';
+  updateJob(job, 'sending', '正在发送');
+  const xhr = job.xhr = new XMLHttpRequest();
+  const stop = monitorUpload(job, xhr);
+  function finish(phase, text) {
+    if (xhr !== job.xhr) return;
+    stop();
+    updateJob(job, phase, text);
+    job.xhr = null;
+    active = null;
+    summary();
+    setTimeout(sendNext, 0);
+  }
+  xhr.onload = () => {
+    let data;
+    try { data = JSON.parse(xhr.responseText); } catch (_) {}
+    if (xhr.status === 200 && data && typeof data.name === 'string') {
+      finish('done', data.name === job.name ? '已保存到电脑' : '已另存为 ' + data.name);
+    } else {
+      if (xhr.status === 403 || xhr.status === 404) setConnection('expired');
+      finish('failed', (data && data.error) || '发送失败，请检查电脑端');
+    }
+  };
+  xhr.onerror = () => {
+    finish('failed', '连接中断，请先检查电脑是否已收到');
+    poll(false);
+  };
+  xhr.onabort = () => finish('cancelled', '已取消');
+  try {
+    xhr.open('POST', 'upload');
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(job.name));
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.send(job.file);
+  } catch (_) { finish('failed', '无法读取文件，请重新选择'); }
+}
+$('files').onchange = event => {
+  if (connection === 'online') for (const file of event.target.files) addFile(file);
+  event.target.value = '';
+  summary();
+  sendNext();
+};
+$('clear').onclick = () => {
+  queue = queue.filter(job => {
+    if (!canClear(job)) return true;
+    job.el.remove();
+    return false;
+  });
+  summary();
+};
+$('refresh').onclick = $('retry').onclick = () => poll(true);
+window.addEventListener('online', () => poll(false));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(false); });
+poll(false);
+</script>
+</body>
+</html>
